@@ -171,6 +171,11 @@ async def scenario(p, mode):
     check(tag + '交易日盤中畫面仍是前一交易日時標示非今日', all('非今日' in s and '11/23（週一）' in s and '休市' not in s for s in sn), ' / '.join(sn))
     yn = await pg.evaluate("window.__twMktNote({date:'2027-01-01',wd:'Fri',mins:600}, '2026-12-31')")
     check(tag + '2027 元旦顯示休市說明', '休市' in yn and '元旦' in yn and '12/31（週四）' in yn, yn)
+    cn = await pg.evaluate("window.__twMktNote({date:'2027-02-04',wd:'Thu',mins:600}, '2027-02-01')")
+    check(tag + '2027 春節休市（證交所 116 年開休市日）顯示休市說明', '休市' in cn and '春節' in cn and '02/01（週一）' in cn, cn)
+    h27 = set(re.findall(r"'(2027-\d{2}-\d{2})':", re.search(r'var HOLIDAYS=\{(.*?)\};', src).group(1)))
+    need27 = {'2027-01-01','2027-02-02','2027-02-03','2027-02-04','2027-02-05','2027-02-08','2027-02-09','2027-02-10','2027-03-01','2027-04-05','2027-04-06','2027-04-30','2027-06-09','2027-09-15','2027-09-28','2027-10-11','2027-10-25','2027-12-24','2027-12-31'}
+    check(tag + 'HOLIDAYS 含 2027 全年休市日 19 天且都不是週末', h27 == need27 and all(datetime.date.fromisoformat(x).weekday() < 5 for x in h27), str(sorted(h27 ^ need27)))
 
     # 最上方：台股目前走勢分析
     otag = await pg.inner_text('#olkTag')
