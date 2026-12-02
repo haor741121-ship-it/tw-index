@@ -390,6 +390,8 @@ async def scenario(p, mode):
         check(tag + '勝率：390px 內完整顯示', ww <= 390, f'right={ww:.0f}')
         hid = await pg.evaluate("()=>{ window.__twWin(null); var h=document.getElementById('win').hidden; window.__twWin({ver:'盤前版',asof:'2026-11-25 07:30',hold:'12/19',items:[{k:'0050 元大台灣50',p:60,now:'1',range:'2'}],note:'x',prev:{ver:'盤後版',asof:'2026-11-24 16:30',p:{'0050':67}}}); var r=[h, document.getElementById('winPrev').textContent, document.getElementById('winNote').textContent]; window.__twWin(%s); return r; }" % json.dumps(W, ensure_ascii=False))
         check(tag + '勝率：缺資料時隱藏、有前一版時顯示比較、說明自動補免責', hid[0] is True and '前一版（盤後版 2026-11-24 16:30）：0050 67%' in hid[1] and '不構成投資建議' in hid[2], str(hid))
+        wd = await pg.evaluate("()=>{ window.__twWin({ver:'盤前版',asof:'2026-12-03 07:40',hold:'12/31',items:[{k:'0050 元大台灣50',p:60,now:'97.30（12/2 收盤）',range:'r'},{k:'00878 國泰永續高股息',p:57,now:'29.54（12/2 收盤）',range:'r'},{k:'8086 宏捷科',p:56,now:'95.10（12/1 收盤）',range:'r'}],note:'x',prev:{ver:'盤前版',asof:'2026-12-02 07:48',p:{'0050':59,'00878':57,'8086':55}}}); var its=[].slice.call(document.querySelectorAll('#winList .it')); var r=its.map(function(e){ var d=e.querySelector('.dlt'), b=e.querySelector('.dd'); return (d?d.textContent:'')+'|'+(b?b.textContent:''); }); window.__twWin(%s); return r; }" % json.dumps(W, ensure_ascii=False))
+        check(tag + '勝率：各檔顯示較前版增減，現價日期不同的檔自動加註', len(wd) == 3 and wd[0] == '較前版 +1|' and wd[1] == '較前版 ±0|' and wd[2].startswith('較前版 +1|') and '12/1' in wd[2] and '12/2' in wd[2], str(wd))
     # 美股收盤卡（依使用者要求加入；資料來自快照 us 欄位）
     if SNAP.get('us'):
         US = SNAP['us']
