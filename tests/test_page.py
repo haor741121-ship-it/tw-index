@@ -421,6 +421,8 @@ async def scenario(p, mode):
         check(tag + '美股卡：休市日無提醒時自動補標、已有提醒時不重複', un3[0] is False and '自動判斷' in un3[1] and '自動判斷' not in un3[2], str(un3))
         un2 = await pg.evaluate("()=>{ window.__twUS({asof:'x',items:[{k:'道瓊',v:1,d:1}]}, '2026-11-25'); var a=document.getElementById('usNote').hidden; window.__twUS({asof:'x',items:[{k:'道瓊',v:1,d:1}],note:'測試<b>'}, '2026-11-25'); var e=document.getElementById('usNote'); return [a,e.hidden,e.textContent,e.innerHTML.indexOf('<b>')<0]; }")
         check(tag + '美股卡：提醒列可切換且跳脫文字', un2[0] is True and un2[1] is False and '測試<b>' in un2[2] and un2[3], str(un2))
+        us4 = await pg.evaluate("()=>{ var e=document.getElementById('usNote'), I=[{k:'道瓊',v:1,d:1}]; window.__twUS({asof:'美東 12/2 收盤',items:I}, '2026-12-02', '2026-12-03'); var a=[e.hidden,e.textContent]; window.__twUS({asof:'美東 12/3 收盤',items:I}, '2026-12-02', '2026-12-03'); a.push(e.hidden); a.push(window.__twUSStale('美東 12/31 收盤','2027-01-04')); a.push(window.__twUSStale('美東 1/4 收盤','2026-12-31')); return a; }")
+        check(tag + '美股卡：美股資料早於台股交易日時自動提醒（含跨年）', us4[0] is False and '早於台股交易日 12/3' in us4[1] and us4[2] is True and '12/31' in us4[3] and us4[4] == '', str(us4))
         uh = await pg.evaluate("()=>{ window.__twUS(null); var a=document.getElementById('usBox').hidden; window.__twUS({asof:'x'}); var b=document.getElementById('usBox').hidden; window.__twUS(%s); return [a,b,document.getElementById('usBox').hidden]; }" % json.dumps(US, ensure_ascii=False))
         check(tag + '美股卡：缺欄位時隱藏、恢復後顯示', uh == [True, True, False], str(uh))
     for href in ('#outlook', '#win', '#idx', '#trend', '#chips', '#ana', '#src', '#install', '#iter'):
