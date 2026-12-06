@@ -186,6 +186,11 @@ async def scenario(p, mode):
     if mode != 'live':
         tday = next((x for x in await pg.eval_on_selector_all('#olkList li .t', 'es=>es.map(e=>e.textContent)')), '')
         check(tag + '走勢分析：盤中快照標「盤中暫報」、收盤快照標「收」', ('盤中暫報' in tday) if '盤中' in str(SNAP.get('status', '')) else (' 收 ' in tday and '暫報' not in tday), tday)
+    mts_ = SNAP.get('chips', {}).get('maint', [])
+    if len(mts_) >= 2:
+        tmt = next((x for x in await pg.eval_on_selector_all('#olkList li', 'es=>es.map(e=>e.querySelector(".k").textContent+"|"+e.querySelector(".t").textContent)') if x.startswith('融資維持率|')), '')
+        dv_ = mts_[-1]['r'] - mts_[-2]['r']
+        check(tag + '走勢分析：融資維持率附較前一筆增減（個百分點）', ('較 ' + mts_[-2]['d'][5:].replace('-', '/')) in tmt and f'{abs(dv_):.2f} 個百分點' in tmt and '追繳線 120%' in tmt, tmt)
     check(tag + '走勢分析：每項都有偏多／偏空／中性標示', all(x.split('|')[1] in ('偏多', '偏空', '中性') for x in olis), str(len(olis)))
     osc = await pg.inner_text('#olkScore')
     np_ = sum(1 for x in olis if x.endswith('偏多')); nn_ = sum(1 for x in olis if x.endswith('偏空'))
