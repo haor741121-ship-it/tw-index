@@ -395,6 +395,15 @@ async def scenario(p, mode):
         check(tag + '勝率：390px 內完整顯示', ww <= 390, f'right={ww:.0f}')
         hid = await pg.evaluate("()=>{ window.__twWin(null); var h=document.getElementById('win').hidden; window.__twWin({ver:'盤前版',asof:'2026-11-25 07:30',hold:'12/19',items:[{k:'0050 元大台灣50',p:60,now:'1',range:'2'}],note:'x',prev:{ver:'盤後版',asof:'2026-11-24 16:30',p:{'0050':67}}}); var r=[h, document.getElementById('winPrev').textContent, document.getElementById('winNote').textContent]; window.__twWin(%s); return r; }" % json.dumps(W, ensure_ascii=False))
         check(tag + '勝率：缺資料時隱藏、有前一版時顯示比較、說明自動補免責', hid[0] is True and '前一版（盤後版 2026-11-24 16:30）：0050 67%' in hid[1] and '不構成投資建議' in hid[2], str(hid))
+        sc_ = await pg.evaluate("()=>{ var e=document.getElementById('winSc'); var a=[e.hidden,e.textContent]; window.__twWin({ver:'盤前版',asof:'x',hold:'1/8',items:[{k:'0050 元大台灣50',p:50,now:'1',range:'2'}],note:'x'}); a.push(e.hidden); window.__twWin(%s); return a; }" % json.dumps(W, ensure_ascii=False))
+        if W.get('sc'):
+            check(tag + '勝率：三情境摘要顯示三項且機率合計 100%', (not sc_[0]) and sc_[1].count('%') == 3 and sum(s['p'] for s in W['sc']) == 100 and all(s['k'] in sc_[1] for s in W['sc']), sc_[1])
+        check(tag + '勝率：缺 sc 欄位時三情境摘要隱藏', sc_[2] is True, str(sc_))
+        po_ = await pg.inner_text('#winPrev')
+        if W.get('prev') and W['prev'].get('p'):
+            order_ = [w['k'].split(' ')[0] for w in W['items'] if w['k'].split(' ')[0] in W['prev']['p']]
+            pos_ = [po_.find(k + ' ') for k in order_]
+            check(tag + '勝率：前一版比較依卡片順序排列（0050→00878→8086）', all(x >= 0 for x in pos_) and pos_ == sorted(pos_), po_)
         wd = await pg.evaluate("()=>{ window.__twWin({ver:'盤前版',asof:'2026-12-03 07:40',hold:'12/31',items:[{k:'0050 元大台灣50',p:60,now:'97.30（12/2 收盤）',range:'r'},{k:'00878 國泰永續高股息',p:57,now:'29.54（12/2 收盤）',range:'r'},{k:'8086 宏捷科',p:56,now:'95.10（12/1 收盤）',range:'r'}],note:'x',prev:{ver:'盤前版',asof:'2026-12-02 07:48',p:{'0050':59,'00878':57,'8086':55}}}); var its=[].slice.call(document.querySelectorAll('#winList .it')); var r=its.map(function(e){ var d=e.querySelector('.dlt'), b=e.querySelector('.dd'); return (d?d.textContent:'')+'|'+(b?b.textContent:''); }); window.__twWin(%s); return r; }" % json.dumps(W, ensure_ascii=False))
         check(tag + '勝率：各檔顯示較前版增減，現價日期不同的檔自動加註', len(wd) == 3 and wd[0] == '較前版 +1|' and wd[1] == '較前版 ±0|' and wd[2].startswith('較前版 +1|') and '12/1' in wd[2] and '12/2' in wd[2], str(wd))
     # 美股收盤卡（依使用者要求加入；資料來自快照 us 欄位）
