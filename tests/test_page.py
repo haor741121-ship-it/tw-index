@@ -399,6 +399,9 @@ async def scenario(p, mode):
         if W.get('sc'):
             check(tag + '勝率：三情境摘要顯示三項且機率合計 100%', (not sc_[0]) and sc_[1].count('%') == 3 and sum(s['p'] for s in W['sc']) == 100 and all(s['k'] in sc_[1] for s in W['sc']), sc_[1])
         check(tag + '勝率：缺 sc 欄位時三情境摘要隱藏', sc_[2] is True, str(sc_))
+        scp = await pg.evaluate("()=>{ var e=document.getElementById('winSc'); var b={ver:'盤前版',asof:'x',hold:'1/8',items:[{k:'0050 元大台灣50',p:50,now:'1',range:'2'}],note:'x',sc:[{k:'樂觀',p:30},{k:'基準',p:45},{k:'悲觀',p:25}]}; window.__twWin(b); var a=[e.textContent]; b.prev={ver:'盤前版',asof:'y',p:{'0050':51},sc:[{k:'樂觀',p:28},{k:'基準',p:47},{k:'悲觀',p:25}]}; window.__twWin(b); a.push(e.textContent); window.__twWin(%s); return a; }" % json.dumps(W, ensure_ascii=False))
+        check(tag + '勝率：無前版三情境時不標示變化', '較前版' not in scp[0], scp[0])
+        check(tag + '勝率：三情境標示較前版變化（+2／−2／±0）', '樂觀 30% 較前版 +2' in scp[1] and '基準 45% 較前版 −2' in scp[1] and '悲觀 25% 較前版 ±0' in scp[1], scp[1])
         po_ = await pg.inner_text('#winPrev')
         if W.get('prev') and W['prev'].get('p'):
             order_ = [w['k'].split(' ')[0] for w in W['items'] if w['k'].split(' ')[0] in W['prev']['p']]
