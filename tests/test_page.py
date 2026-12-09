@@ -306,6 +306,8 @@ async def scenario(p, mode):
     check(tag + '分析：融資維持率讀數顯示最新日期、百分比與增減', lastm['d'][5:].replace('-', '/') in mtr and f"{lastm['r']:.2f}%" in mtr and '個百分點' in mtr, mtr)
     mtnote = await pg.inner_text('#maintNote')
     check(tag + '分析：融資維持率標示資料來源與日期', '快照' in mtnote and lastm['d'][5:].replace('-', '/') in mtnote, mtnote)
+    exp_src = lastm.get('src') or '玩股網整理'
+    check(tag + '分析：融資維持率最新一筆標示實際來源', exp_src in mtnote, f'預期「{exp_src}」｜{mtnote}')
     mgl = await pg.eval_on_selector('#maintNote', 'e=>e.dataset.mg||""')
     lag_ok = (('融資餘額已更新到 ' + mgl[5:].replace('-', '/') in mtnote and '尚未取得' in mtnote) if (mgl and mgl > lastm['d']) else ('尚未取得' not in mtnote))
     check(tag + '分析：融資餘額比維持率新時標示維持率尚未取得', lag_ok, f'融資 {mgl}／維持率 {lastm["d"]}')
