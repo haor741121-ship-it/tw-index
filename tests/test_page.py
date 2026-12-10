@@ -409,6 +409,8 @@ async def scenario(p, mode):
             order_ = [w['k'].split(' ')[0] for w in W['items'] if w['k'].split(' ')[0] in W['prev']['p']]
             pos_ = [po_.find(k + ' ') for k in order_]
             check(tag + '勝率：前一版比較依卡片順序排列（0050→00878→8086）', all(x >= 0 for x in pos_) and pos_ == sorted(pos_), po_)
+        hp_ = await pg.evaluate("()=>{ var b={ver:'盤前版',asof:'x',hold:'1/15',items:[{k:'0050 元大台灣50',p:50,now:'1',range:'2'}],note:'x',prev:{ver:'盤前版',asof:'y',hold:'1/8',p:{'0050':56}}}; window.__twWin(b); var a=[document.getElementById('winPrev').textContent]; b.prev.hold='1/15'; window.__twWin(b); a.push(document.getElementById('winPrev').textContent); window.__twWin(%s); return a; }" % json.dumps(W, ensure_ascii=False))
+        check(tag + '勝率：前版持有到期日不同時加註、相同時不加註', '前版持有到 1/8，本版改為 1/15' in hp_[0] and '前版持有到' not in hp_[1], str(hp_))
         wd = await pg.evaluate("()=>{ window.__twWin({ver:'盤前版',asof:'2026-12-03 07:40',hold:'12/31',items:[{k:'0050 元大台灣50',p:60,now:'97.30（12/2 收盤）',range:'r'},{k:'00878 國泰永續高股息',p:57,now:'29.54（12/2 收盤）',range:'r'},{k:'8086 宏捷科',p:56,now:'95.10（12/1 收盤）',range:'r'}],note:'x',prev:{ver:'盤前版',asof:'2026-12-02 07:48',p:{'0050':59,'00878':57,'8086':55}}}); var its=[].slice.call(document.querySelectorAll('#winList .it')); var r=its.map(function(e){ var d=e.querySelector('.dlt'), b=e.querySelector('.dd'); return (d?d.textContent:'')+'|'+(b?b.textContent:''); }); window.__twWin(%s); return r; }" % json.dumps(W, ensure_ascii=False))
         check(tag + '勝率：各檔顯示較前版增減，現價日期不同的檔自動加註', len(wd) == 3 and wd[0] == '較前版 +1|' and wd[1] == '較前版 ±0|' and wd[2].startswith('較前版 +1|') and '12/1' in wd[2] and '12/2' in wd[2], str(wd))
     # 美股收盤卡（依使用者要求加入；資料來自快照 us 欄位）
